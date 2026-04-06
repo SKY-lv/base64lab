@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Base64Lab - 编码解码工具</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;}
+.app{max-width:900px;margin:0 auto;padding:20px;}
+.header{text-align:center;margin-bottom:24px;}
+.header h1{font-size:1.5em;margin-bottom:4px;} .header h1 span{color:#22d3ee;}
+.card{background:#1e293b;border-radius:12px;padding:20px;margin-bottom:16px;}
+.card h2{font-size:14px;margin-bottom:12px;color:#94a3b8;}
+.tabs{display:flex;gap:8px;margin-bottom:16px;}
+.tab{padding:8px 16px;background:#0f172a;border:1px solid #334155;border-radius:8px;cursor:pointer;font-size:13px;transition:all 0.2s;}
+.tab:hover{border-color:#22d3ee;}
+.tab.active{background:#22d3ee;border-color:#22d3ee;color:#000;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:12px;color:#64748b;margin-bottom:4px;}
+.field textarea{width:100%;min-height:120px;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:12px;font-family:'Courier New',monospace;font-size:13px;resize:vertical;}
+.field textarea:focus{outline:none;border-color:#22d3ee;}
+.btn-row{display:flex;gap:8px;margin:12px 0;}
+.btn{padding:10px 20px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;transition:all 0.2s;}
+.btn-primary{background:#22d3ee;color:#000;}
+.btn-primary:hover{background:#06b6d4;}
+.btn-secondary{background:#334155;color:#e2e8f0;}
+.btn-secondary:hover{background:#475569;}
+.result{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:12px;font-family:'Courier New',monospace;font-size:13px;word-break:break-all;min-height:60px;}
+.error{color:#f87171;}
+.success{color:#22d3ee;}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+.tool-btn{padding:12px;background:#0f172a;border:1px solid #334155;border-radius:8px;cursor:pointer;text-align:center;transition:all 0.2s;}
+.tool-btn:hover{border-color:#22d3ee;}
+.tool-btn .icon{font-size:1.5em;margin-bottom:4px;}
+.tool-btn .name{font-size:12px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header"><h1>Base<span>64</span>Lab</h1></div>
+  
+  <div class="tabs">
+    <div class="tab active" onclick="setMode('base64')">Base64</div>
+    <div class="tab" onclick="setMode('url')">URL</div>
+    <div class="tab" onclick="setMode('html')">HTML实体</div>
+    <div class="tab" onclick="setMode('unicode')">Unicode</div>
+    <div class="tab" onclick="setMode('hex')">Hex</div>
+  </div>
+  
+  <div class="card">
+    <h2>输入</h2>
+    <div class="field">
+      <textarea id="input" placeholder="输入要编码或解码的内容...">Hello, 世界!</textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="encode()">编码 →</button>
+      <button class="btn btn-secondary" onclick="decode()">← 解码</button>
+      <button class="btn btn-secondary" onclick="swap()">⇄ 交换</button>
+      <button class="btn btn-secondary" onclick="clearAll()">清空</button>
+    </div>
+  </div>
+  
+  <div class="card">
+    <h2>输出</h2>
+    <div class="result" id="output"></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="copy()">📋 复制</button>
+    </div>
+  </div>
+  
+  <div class="card">
+    <h2>快捷工具</h2>
+    <div class="tools">
+      <div class="tool-btn" onclick="quickTool('json')">
+        <div class="icon">{}</div>
+        <div class="name">JSON格式化</div>
+      </div>
+      <div class="tool-btn" onclick="quickTool('timestamp')">
+        <div class="icon">🕐</div>
+        <div class="name">时间戳转换</div>
+      </div>
+      <div class="tool-btn" onclick="quickTool('hash')">
+        <div class="icon">#</div>
+        <div class="name">简单哈希</div>
+      </div>
+      <div class="tool-btn" onclick="quickTool('reverse')">
+        <div class="icon">↔️</div>
+        <div class="name">反转文本</div>
+      </div>
+      <div class="tool-btn" onclick="quickTool('sort')">
+        <div class="icon">📊</div>
+        <div class="name">排序行</div>
+      </div>
+      <div class="tool-btn" onclick="quickTool('unique')">
+        <div class="icon">🎯</div>
+        <div class="name">去重</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let mode = 'base64';
+const inputEl = document.getElementById('input');
+const outputEl = document.getElementById('output');
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['base64', 'url', 'html', 'unicode', 'hex'][i] === m);
+  });
+}
+
+function encode() {
+  const input = inputEl.value;
+  try {
+    let result;
+    switch (mode) {
+      case 'base64':
+        result = btoa(unescape(encodeURIComponent(input)));
+        break;
+      case 'url':
+        result = encodeURIComponent(input);
+        break;
+      case 'html':
+        result = input.split('').map(c => `&#${c.charCodeAt(0)};`).join('');
+        break;
+      case 'unicode':
+        result = input.split('').map(c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`).join('');
+        break;
+      case 'hex':
+        result = Array.from(new TextEncoder().encode(input)).map(b => b.toString(16).padStart(2, '0')).join(' ');
+        break;
+    }
+    outputEl.innerHTML = `<span class="success">${escapeHtml(result)}</span>`;
+  } catch (err) {
+    outputEl.innerHTML = `<span class="error">错误: ${err.message}</span>`;
+  }
+}
+
+function decode() {
+  const input = inputEl.value;
+  try {
+    let result;
+    switch (mode) {
+      case 'base64':
+        result = decodeURIComponent(escape(atob(input)));
+        break;
+      case 'url':
+        result = decodeURIComponent(input);
+        break;
+      case 'html':
+        result = input.replace(/&#(\d+);/g, (m, n) => String.fromCharCode(n));
+        break;
+      case 'unicode':
+        result = input.replace(/\\u([0-9a-f]{4})/gi, (m, n) => String.fromCharCode(parseInt(n, 16)));
+        break;
+      case 'hex':
+        result = new TextDecoder().decode(new Uint8Array(input.split(/\s+/).map(h => parseInt(h, 16))));
+        break;
+    }
+    outputEl.innerHTML = `<span class="success">${escapeHtml(result)}</span>`;
+  } catch (err) {
+    outputEl.innerHTML = `<span class="error">错误: ${err.message}</span>`;
+  }
+}
+
+function swap() {
+  const temp = inputEl.value;
+  inputEl.value = outputEl.textContent;
+  outputEl.innerHTML = '';
+}
+
+function clearAll() {
+  inputEl.value = '';
+  outputEl.innerHTML = '';
+}
+
+function copy() {
+  navigator.clipboard.writeText(outputEl.textContent);
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function quickTool(tool) {
+  const input = inputEl.value;
+  let result;
+  
+  switch (tool) {
+    case 'json':
+      try {
+        result = JSON.stringify(JSON.parse(input), null, 2);
+      } catch { result = 'JSON解析错误'; }
+      break;
+    case 'timestamp':
+      const ts = parseInt(input);
+      if (!isNaN(ts)) {
+        result = new Date(ts * 1000).toLocaleString();
+      } else {
+        result = Math.floor(Date.now() / 1000);
+      }
+      break;
+    case 'hash':
+      let hash = 0;
+      for (let i = 0; i < input.length; i++) {
+        hash = ((hash << 5) - hash) + input.charCodeAt(i);
+        hash |= 0;
+      }
+      result = Math.abs(hash).toString(16);
+      break;
+    case 'reverse':
+      result = input.split('').reverse().join('');
+      break;
+    case 'sort':
+      result = input.split('\n').sort().join('\n');
+      break;
+    case 'unique':
+      result = [...new Set(input.split('\n'))].join('\n');
+      break;
+  }
+  
+  outputEl.innerHTML = `<span class="success">${escapeHtml(String(result))}</span>`;
+}
+</script>
+</body>
+</html>
